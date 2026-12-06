@@ -323,4 +323,30 @@ lemma Pairwise.destutter_eq_dedup [DecidableEq α] {r : α → α → Prop} [Std
       have : x ∉ xs := fun hx ↦ hxy (antisymm h.1.1 (h.2.1 x hx))
       rw [ite_eq_left hxy, dedup_cons_of_notMem (a := x) (by simp [*])]
 
+/--
+If adjacent elements of a list `l` are either related by the relation `R` or are equal, then
+destuttering under the relation `≠` produces a list that satisfies `IsChain R`.
+
+Note that, without adding additional hypotheses, this does not hold if `≠` is replaced with another
+relation.
+-/
+theorem IsChain.destutter_ne_IsChain {α : Type*} {l : List α} {R : α → α → Prop}
+    (hl : l.IsChain (fun a b ↦ R a b ∨ a = b)) [DecidableEq α] :
+    l.destutter (· ≠ ·) |>.IsChain R := by
+  induction l using twoStepInduction with
+  | nil => simp
+  | singleton a => simp
+  | cons_cons a b k IH IH2 =>
+    rw[destutter_cons_cons]
+    by_cases! h : a ≠ b
+    · rw[ite_eq_left h]
+      apply IsChain.cons_of_ne_nil (destutter'_ne_nil _ _)
+      · rw[←destutter]
+        exact (IH2 _ hl.of_cons)
+      · rw[destutter'_head]
+        apply rel_of_isChain_cons_cons at hl
+        tauto
+    · rw[ite_eq_right (not_ne_iff.mpr h), h, ←destutter]
+      exact IH2 _ hl.of_cons
+
 end List
